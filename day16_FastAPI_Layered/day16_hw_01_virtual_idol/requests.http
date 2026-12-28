@@ -1,6 +1,11 @@
 # 버추얼 아이돌 챗봇 API 에 보낼 요청입니다. 서버를 켠 뒤 요청 위의 Send Request 를 누릅니다. 3단계부터 단계마다 내 명세의 요청을 더합니다.
 
 @host = http://127.0.0.1:8000
+@fanUsername = orbit_fan
+@fanPassword = orbit-example-password
+@fanToken = {{fanLogin.response.body.$.access_token}}
+@managerToken = {{managerLogin.response.body.$.access_token}}
+@scheduleTestStartsAt = 2027-01-25T20:00
 
 ### 아이돌 목록. 200, 아이돌 4명
 GET {{host}}/idols
@@ -28,3 +33,94 @@ GET {{host}}/schedules?idol_number=999
 
 ### 달 형식 오류. 422, month=1월
 GET {{host}}/schedules?month=1%EC%9B%94
+
+### 4단계 팬 가입. 201, 재전송하면 409
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"username": "{{fanUsername}}", "password": "{{fanPassword}}", "nickname": "궤도"}
+
+### 빈 아이디로 가입. 422
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"username": "", "password": "{{fanPassword}}", "nickname": "궤도"}
+
+### 팬 로그인. 200, 이후 팬 요청에서 발급된 토큰 사용
+# @name fanLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "{{fanUsername}}", "password": "{{fanPassword}}"}
+
+### 틀린 비밀번호로 로그인. 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "{{fanUsername}}", "password": "wrong-example-password"}
+
+### 실습용 매니저 로그인. 200, 이후 매니저 요청에서 발급된 토큰 사용
+# @name managerLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "manager", "password": "manager1234"}
+
+### 팬 내 정보 조회. 200, role은 fan
+GET {{host}}/auth/me
+Authorization: Bearer {{fanToken}}
+
+### 매니저 내 정보 조회. 200, role은 manager
+GET {{host}}/auth/me
+Authorization: Bearer {{managerToken}}
+
+### 잘못된 토큰으로 내 정보 조회. 401
+GET {{host}}/auth/me
+Authorization: Bearer invalid-example-token
+
+### 내 메모 조회. 200, 신규 팬은 빈 목록
+# @name myMemories
+GET {{host}}/memories
+Authorization: Bearer {{fanToken}}
+
+### 토큰 없이 메모 조회. 401
+GET {{host}}/memories
+
+### 내 메모 삭제. 204, 내 메모 목록에 항목이 있을 때 실행
+DELETE {{host}}/memories/{{myMemories.response.body.$.items[0].memory_number}}
+Authorization: Bearer {{fanToken}}
+
+### 없는 내 메모 삭제. 404
+DELETE {{host}}/memories/999999
+Authorization: Bearer {{fanToken}}
+
+### 팬 토큰으로 산산 일정 등록. 403
+POST {{host}}/manager/schedules
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"idol_number": 4, "title": "차원 신호 라이브", "kind": "라이브 방송", "starts_at": "{{scheduleTestStartsAt}}"}
+
+### 매니저 토큰으로 산산 일정 등록. 201, 재전송하면 409
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"idol_number": 4, "title": "차원 신호 라이브", "kind": "라이브 방송", "starts_at": "{{scheduleTestStartsAt}}"}
+
+### 없는 아이돌의 일정 등록. 404
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"idol_number": 999, "title": "차원 신호 라이브", "kind": "라이브 방송", "starts_at": "{{scheduleTestStartsAt}}"}
+
+### 시작 시각 형식 오류. 422
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{"idol_number": 4, "title": "차원 신호 라이브", "kind": "라이브 방송", "starts_at": "내일"}
+
+### 등록된 산산 일정 공개 조회. 200
+GET {{host}}/schedules?idol_number=4

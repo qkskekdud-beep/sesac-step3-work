@@ -1,6 +1,24 @@
 import sqlite3
 
 
+def add_schedule(
+    connection: sqlite3.Connection,
+    idol_number: int,
+    title: str,
+    kind: str,
+    starts_at: str,
+) -> sqlite3.Row | None:
+    return connection.execute(
+        """
+        INSERT INTO schedules (idol_number, title, kind, starts_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT (idol_number, starts_at) DO NOTHING
+        RETURNING schedule_number, idol_number, title, kind, starts_at
+        """,
+        (idol_number, title, kind, starts_at),
+    ).fetchone()
+
+
 def list_schedules(
     connection: sqlite3.Connection,
     idol_number: int | None,
