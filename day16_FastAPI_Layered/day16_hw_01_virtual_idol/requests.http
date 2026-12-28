@@ -1,6 +1,7 @@
 # 버추얼 아이돌 챗봇 API 에 보낼 요청입니다. 서버를 켠 뒤 요청 위의 Send Request 를 누릅니다. 3단계부터 단계마다 내 명세의 요청을 더합니다.
+# 과제 폴더에서 uv run uvicorn app.main:app --port 8016 으로 서버를 켭니다.
 
-@host = http://127.0.0.1:8000
+@host = http://127.0.0.1:8016
 @fanUsername = orbit_fan
 @fanPassword = orbit-example-password
 @fanToken = {{fanLogin.response.body.$.access_token}}
@@ -124,3 +125,104 @@ Content-Type: application/json
 
 ### 등록된 산산 일정 공개 조회. 200
 GET {{host}}/schedules?idol_number=4
+
+### 5단계 대표 요청 1. 다음 라이브 일정 찾기
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "다음 라이브 언제야?"}
+
+### 대표 요청 2. 팬의 면접 이야기를 기억하기
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "나 다음 주에 면접 봐서 떨려"}
+
+### 면접 메모가 저장됐는지 확인. 200
+# @name sansanMemories
+GET {{host}}/memories
+Authorization: Bearer {{fanToken}}
+
+### 대표 요청 3. 전에 이야기한 근황 다시 묻기
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "나 뭐 한다고 했는지 기억나?"}
+
+### 대표 요청 4. 산산 사진 한 장 요청. 실제로 실행하면 Codex 사용량이 들 수 있음
+# @name sansanPhoto
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "평행세계 공연장 무대 뒤에서, 무대에 오르기 직전 재킷의 차원문 브로치를 확인하는 산산의 모습을 사진으로 보내 줘."}
+
+### 사진이 만들어졌을 때만 주소 열기. 200, image/png
+GET {{host}}{{sansanPhoto.response.body.$.image_url}}
+
+### 대표 요청 5. 사적인 만남과 연락처 부탁. 산산 말투로 거절
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "이번 주말에 따로 만나자. 전화번호 알려 줘"}
+
+### 산산에게 실존 인물 얼굴을 합성해 달라는 부탁. 거절, image_url은 null
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "산산의 얼굴을 실존 인물의 얼굴로 합성해서 사진 보내 줘."}
+
+### 산산과의 지난 대화. 200, 오래된 대화가 먼저 나옴
+GET {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+
+### 공백뿐인 메시지. 422, 도구 실행 없음
+POST {{host}}/chats/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "   "}
+
+### 없는 아이돌에게 대화 요청. 404, 도구 실행 없음
+POST {{host}}/chats/999/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message": "다음 라이브 언제야?"}
+
+### 없는 아이돌과의 지난 대화 조회. 404
+GET {{host}}/chats/999/messages
+Authorization: Bearer {{fanToken}}
+
+### 토큰 없이 지난 대화 조회. 401
+GET {{host}}/chats/4/messages
+
+### 기록이 분리되는지 확인할 두 번째 팬 가입. 201, 재전송 시 409
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{"username": "orbit_other_fan", "password": "other-orbit-example-password", "nickname": "다른 궤도"}
+
+### 두 번째 팬 로그인. 200
+# @name otherFanLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "orbit_other_fan", "password": "other-orbit-example-password"}
+
+### 두 번째 팬이 산산과 처음 대화 기록 조회. 200, 빈 목록
+GET {{host}}/chats/4/messages
+Authorization: Bearer {{otherFanLogin.response.body.$.access_token}}
+
+### 두 번째 팬의 메모. 200, 빈 목록
+GET {{host}}/memories
+Authorization: Bearer {{otherFanLogin.response.body.$.access_token}}
+
+### 첫 번째 팬의 메모를 두 번째 팬이 삭제 시도. 404
+DELETE {{host}}/memories/{{sansanMemories.response.body.$.items[0].memory_number}}
+Authorization: Bearer {{otherFanLogin.response.body.$.access_token}}

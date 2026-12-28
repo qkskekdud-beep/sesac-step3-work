@@ -114,3 +114,20 @@ class ScheduleCreate(BaseModel):
     title: RequiredText
     kind: RequiredText
     starts_at: ScheduleTime
+
+
+class ChatRequest(BaseModel):
+    message: RequiredText
+
+
+class ChatReply(BaseModel):
+    reply: str
+    image_url: str | None
+
+
+class ChatTurn(ChatReply):
+    message: str
+
+
+class ChatHistory(BaseModel):
+    items: list[ChatTurn]

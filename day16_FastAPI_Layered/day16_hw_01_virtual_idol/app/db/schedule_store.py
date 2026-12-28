@@ -1,6 +1,21 @@
 import sqlite3
 
 
+def list_upcoming_schedules(
+    connection: sqlite3.Connection, idol_number: int, starts_at: str, kind: str | None
+) -> list[sqlite3.Row]:
+    return connection.execute(
+        """
+        SELECT title, kind, starts_at
+        FROM schedules
+        WHERE idol_number = ? AND starts_at >= ? AND (? IS NULL OR kind = ?)
+        ORDER BY starts_at, schedule_number
+        LIMIT 5
+        """,
+        (idol_number, starts_at, kind, kind),
+    ).fetchall()
+
+
 def add_schedule(
     connection: sqlite3.Connection,
     idol_number: int,
