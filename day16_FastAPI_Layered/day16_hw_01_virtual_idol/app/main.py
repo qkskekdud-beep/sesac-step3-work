@@ -1,0 +1,38 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.api import idols, schedules
+from app.core.config import PROFILES_DIR
+from app.db.bootstrap import initialize_database
+
+logging.basicConfig(level=logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    initialize_database()
+    yield
+
+
+app = FastAPI(title="버추얼 아이돌 챗봇 API", lifespan=lifespan)
+app.include_router(idols.router)
+app.include_router(schedules.router)
+app.mount("/profiles", StaticFiles(directory=PROFILES_DIR), name="profiles")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    field = error.errors()[0]["loc"][-1]
+    detail = {
+        "idol_number": "아이돌 번호는 1 이상의 정수여야 합니다.",
+        "month": "달은 실제 달을 나타내는 YYYY-MM 형식이어야 합니다.",
+    }.get(field, "요청 값의 형식이 올바르지 않습니다.")
+    return JSONResponse(status_code=422, content={"detail": detail})
