@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>버추얼 아이돌 챗봇 API 명세 초안</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f6fa;
+      --white: #fff;
+      --ink: #18223c;
+      --muted: #505b72;
+      --line: #dce1ee;
+      --blue: #253f8c;
+      --code: #18243d;
+      --mono: Consolas, "SFMono-Regular", Menlo, monospace;
+      font: 16px/1.65 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .wrap { width: min(1040px, calc(100% - 40px)); margin-inline: auto; }
+    .hero {
+      color: #fff;
+      background: linear-gradient(115deg, #172642, #253f82);
+      padding: 50px 0 34px;
+    }
+    .hero p { margin: 0 0 7px; color: #e0e8ff; }
+    h1, h2, h3, h4 { line-height: 1.3; margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -.045em; }
+    h2 { font-size: 1.55rem; }
+    h3 { font-size: 1.17rem; }
+    h4 { font-size: .95rem; }
+    a { color: var(--blue); text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 1px solid #91a5db80;
+      margin-top: 22px;
+      padding-top: 18px;
+    }
+    nav a {
+      padding: 5px 11px;
+      border: 1px solid #91a5db99;
+      border-radius: 6px;
+      color: #fff;
+      text-decoration: none;
+    }
+    nav a:hover { background: #ffffff24; text-decoration: underline; }
+    .skip { position: absolute; top: -100px; left: 12px; padding: 8px; background: #fff; }
+    .skip:focus { top: 12px; }
+    main { padding-block: 28px 56px; }
+    section { margin-top: 34px; scroll-margin-top: 18px; }
+    section:target > .section-heading { border-bottom-color: var(--blue); }
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 15px;
+      padding-bottom: 9px;
+      border-bottom: 2px solid var(--line);
+    }
+    .section-heading > code { color: var(--muted); font-size: .84rem; }
+    p { margin: .5em 0; }
+    .section-note { color: var(--muted); }
+    .card, .panel {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card { margin-top: 14px; }
+    .endpoint {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px 12px;
+      margin: 10px 0 7px;
+    }
+    .method {
+      border-radius: 5px;
+      padding: 2px 8px;
+      font: 700 .84rem/1.7 var(--mono);
+    }
+    .get { color: #23468a; background: #e2edff; }
+    .post { color: #146348; background: #dcf4e9; }
+    .delete { color: #962e47; background: #fbe4eb; }
+    .access { color: var(--muted); font-size: .9rem; }
+    code { font-family: var(--mono); overflow-wrap: anywhere; }
+    .examples {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .examples p { color: var(--muted); font-size: .92rem; }
+    pre {
+      margin: .55rem 0;
+      padding: 12px;
+      background: var(--code);
+      color: #eef3ff;
+      border-radius: 7px;
+      font: .85rem/1.55 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      tab-size: 2;
+    }
+    .status { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .status dl { margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; }
+    dt { font-weight: 700; }
+    dd { margin: 0; }
+    .panel p:last-child { margin-bottom: 0; }
+    .panel ul { margin: 8px 0 0; padding-left: 22px; }
+    .notes { display: grid; gap: 12px; margin-top: 14px; }
+    .back { margin-top: 22px; }
+    @media (max-width: 650px) {
+      .wrap { width: calc(100% - 24px); }
+      .hero { padding: 34px 0 24px; }
+      .examples { grid-template-columns: 1fr; gap: 12px; }
+      .card, .panel { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="hero" id="top">
+    <div class="wrap">
+      <p>16일차 과제 01 · 2단계 검토용</p>
+      <h1>버추얼 아이돌 챗봇 API 명세</h1>
+      <nav aria-label="라우터 목록">
+        <a href="#idols">아이돌</a>
+        <a href="#schedules">일정</a>
+        <a href="#auth">회원</a>
+        <a href="#chats">대화</a>
+        <a href="#memories">메모</a>
+        <a href="#manager">매니저</a>
+        <a href="#review">설계 근거와 검토</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <aside class="panel" aria-labelledby="common-heading">
+      <h2 id="common-heading">공통 규칙</h2>
+      <ul>
+        <li>경로의 <code>{idol_number}</code>와 <code>{memory_number}</code>는 1 이상의 정수다. 쿼리는 목록을 거르는 선택 항목이다.</li>
+        <li>JSON을 보낼 때 <code>Content-Type: application/json</code>을 쓴다. 로그인 후에는 <code>Authorization: Bearer &lt;access_token&gt;</code> 헤더를 보낸다.</li>
+        <li>목록은 <code>{"items": [...]}</code>로 응답한다. 항목이 없으면 <code>{"items": []}</code>다. 삭제 성공인 <code>204</code>의 본문은 비어 있다.</li>
+        <li>사진 주소는 API 서버의 기준 주소와 결합한다. 예를 들어 <code>/profiles/my_idol.png</code>는 로컬 서버에서 <code>http://127.0.0.1:8000/profiles/my_idol.png</code>로 연다.</li>
+        <li>오류 본문은 짧은 한국어 문자열을 담은 <code>{"detail": "아이돌을 찾을 수 없습니다."}</code> 형태로 통일한다. <code>401</code>에는 <code>WWW-Authenticate: Bearer</code> 헤더를 함께 보낸다.</li>
+      </ul>
+    </aside>
+
+    <section id="idols" aria-labelledby="idols-heading">
+      <div class="section-heading">
+        <h2 id="idols-heading">아이돌</h2><code>app/api/idols.py · /idols</code>
+      </div>
+      <p class="section-note">팬이 아이돌을 고르는 목록과, 한 명의 상세 프로필을 묶는다.</p>
+
+      <article class="card">
+        <h3>아이돌 목록 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/idols</code><span class="access">누구나</span></div>
+        <p>아이돌 선택 화면에 필요한 번호, 이름, 프로필 사진 주소를 번호순으로 돌려준다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>입력 값 없음</p><pre>GET /idols</pre></div>
+          <div><h4>응답 예시</h4><p>아이돌 두 명이 있을 때의 예시</p><pre>{
+  "items": [
+    {
+      "idol_number": 1,
+      "name": "루미",
+      "image_url": "/profiles/1.png"
+    },
+    {
+      "idol_number": 4,
+      "name": "산산",
+      "image_url": "/profiles/my_idol.png"
+    }
+  ]
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl><dt>200</dt><dd>목록 조회 성공</dd></dl></div>
+      </article>
+
+      <article class="card">
+        <h3>아이돌 한 명의 프로필 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/idols/{idol_number}</code><span class="access">누구나</span></div>
+        <p>선택한 아이돌의 상세 설정과 사진 주소를 돌려준다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>경로에 아이돌 번호를 넣는다.</p><pre>GET /idols/4</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "idol_number": 4,
+  "name": "산산",
+  "age": 25,
+  "personality": "겉으로는 여유롭고 시크하다. 팬이 무심코 말한 작은 취향을 기억했다가 나중에 슬쩍 챙겨 준다",
+  "speaking_style": "담백한 반말을 쓰고 가끔 짧은 농담을 던진다. 팬이 고민을 털어놓으면 장난기를 거두고 차분하게 답한다",
+  "world": "차원문 브로치로 평행세계를 오가는 안드로이드 퍼포머. 차원마다 다른 무대를 찾아다니며 팬들에게 그곳의 이야기를 들려준다",
+  "look": "코발트 블루 반깐 머리, 얇은 금속테 타원형 안경, 볼 옆의 푸른 발광 부품, 검은 셔츠 위에 입은 베이지 줄무늬 재킷과 차원문 브로치",
+  "likes": ["다른 차원에서 모은 엽서", "복숭아 소다", "팬이 보내 준 플레이리스트"],
+  "catchphrase": "차원이 달라도, 네 신호는 잘 들려.",
+  "image_url": "/profiles/my_idol.png"
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>프로필 조회 성공</dd>
+          <dt>404</dt><dd>형식이 맞는 번호의 아이돌이 없음</dd>
+          <dt>422</dt><dd>아이돌 번호가 1 이상의 정수가 아님</dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="schedules" aria-labelledby="schedules-heading">
+      <div class="section-heading">
+        <h2 id="schedules-heading">일정</h2><code>app/api/schedules.py · /schedules</code>
+      </div>
+      <p class="section-note">팬 화면과 매니저 화면에서 같은 공개 일정 목록을 읽는다.</p>
+
+      <article class="card">
+        <h3>일정 목록 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/schedules</code><span class="access">누구나</span></div>
+        <p>아이돌과 달로 일정을 거른다. 두 값이 있으면 둘 다 맞는 일정만 시각순으로 돌려준다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>쿼리 <code>idol_number</code>는 1 이상의 정수, <code>month</code>는 실제 달을 나타내는 <code>YYYY-MM</code>이다. 각각 생략할 수 있다.</p><pre>GET /schedules?idol_number=1&amp;month=2027-01</pre></div>
+          <div><h4>응답 예시</h4><p><code>starts_at</code>은 한국 시각이다.</p><pre>{
+  "items": [
+    {
+      "schedule_number": 4, "idol_number": 1,
+      "title": "온라인 팬미팅", "kind": "팬미팅",
+      "starts_at": "2027-01-09T19:00"
+    },
+    {
+      "schedule_number": 7, "idol_number": 1,
+      "title": "편지 읽어 주는 밤", "kind": "라이브 방송",
+      "starts_at": "2027-01-20T22:00"
+    }
+  ]
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>목록 조회 성공. 맞는 일정이 없거나 필터에 해당하는 아이돌이 없으면 빈 목록</dd>
+          <dt>422</dt><dd>아이돌 번호나 달 형식이 틀림. 예를 들어 <code>month=1월</code> 또는 <code>month=2027-13</code></dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="auth" aria-labelledby="auth-heading">
+      <div class="section-heading">
+        <h2 id="auth-heading">회원</h2><code>app/api/auth.py · /auth</code>
+      </div>
+      <p class="section-note">가입, 로그인, 토큰으로 내 계정을 확인하는 작업을 함께 둔다.</p>
+
+      <article class="card">
+        <h3>팬으로 가입하기</h3>
+        <div class="endpoint"><span class="method post">POST</span><code>/auth/register</code><span class="access">누구나</span></div>
+        <p>새 계정의 역할은 서버가 <code>fan</code>으로 정한다. 요청의 세 값은 모두 필수 문자열이다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>아래 비밀번호는 명세에 쓰는 예시 값이다.</p><pre>POST /auth/register
+Content-Type: application/json
+
+{
+  "username": "orbit_fan",
+  "password": "example-password",
+  "nickname": "궤도"
+}</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "nickname": "궤도",
+  "role": "fan"
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>201</dt><dd>팬 계정 생성 성공</dd>
+          <dt>409</dt><dd>같은 아이디가 이미 있음</dd>
+          <dt>422</dt><dd>필수 값이 빠졌거나 문자열이 아니거나 공백만 있음</dd>
+        </dl></div>
+      </article>
+
+      <article class="card">
+        <h3>로그인하고 토큰 받기</h3>
+        <div class="endpoint"><span class="method post">POST</span><code>/auth/login</code><span class="access">누구나</span></div>
+        <p>팬과 매니저가 같은 주소로 로그인한다. 인증에 성공하면 60분 동안 사용할 토큰을 돌려준다.</p>
+        <p>서버가 시작될 때 실습용 매니저 계정을 만든다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>아이디와 비밀번호는 필수 문자열이다.</p><pre>POST /auth/login
+Content-Type: application/json
+
+{
+  "username": "orbit_fan",
+  "password": "example-password"
+}</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "access_token": "example-access-token",
+  "token_type": "bearer"
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>로그인 성공</dd>
+          <dt>401</dt><dd>입력한 아이디나 비밀번호가 맞지 않음</dd>
+          <dt>422</dt><dd>필수 값이 빠졌거나 문자열이 아니거나 공백만 있음</dd>
+        </dl></div>
+      </article>
+
+      <article class="card">
+        <h3>내 닉네임과 역할 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/auth/me</code><span class="access">로그인한 회원</span></div>
+        <p>토큰의 주인을 조회한다. 역할은 <code>fan</code> 또는 <code>manager</code>다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><pre>GET /auth/me
+Authorization: Bearer example-access-token</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "nickname": "궤도",
+  "role": "fan"
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>내 정보 조회 성공</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="chats" aria-labelledby="chats-heading">
+      <div class="section-heading">
+        <h2 id="chats-heading">대화</h2><code>app/api/chats.py · /chats</code>
+      </div>
+      <p class="section-note">같은 아이돌의 대화 주소에서 GET으로 읽고 POST로 새 메시지를 보낸다.</p>
+
+      <article class="card">
+        <h3>아이돌에게 말 보내기</h3>
+        <div class="endpoint"><span class="method post">POST</span><code>/chats/{idol_number}/messages</code><span class="access">로그인한 회원</span></div>
+        <p>선택한 아이돌의 답을 받는다. 받은 사진이 있으면 별도의 주소로 돌려준다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p>경로에 아이돌 번호를, 본문에 필수 문자열 <code>message</code>를 넣는다.</p><pre>POST /chats/4/messages
+Authorization: Bearer example-access-token
+Content-Type: application/json
+
+{"message": "나 다음 주에 면접 봐서 떨려"}</pre></div>
+          <div><h4>응답 예시</h4><p><code>reply</code>는 문자열이다. <code>image_url</code>은 사진 주소 또는 <code>null</code>이다.</p><pre>{
+  "reply": "떨릴 만해. 준비한 얘기부터 하나씩 꺼내면 돼. 나도 여기서 응원할게.",
+  "image_url": null
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>대화를 기록하고 아이돌의 답을 돌려줌</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+          <dt>404</dt><dd>형식이 맞는 번호의 아이돌이 없음</dd>
+          <dt>422</dt><dd>아이돌 번호가 틀렸거나 메시지가 빠졌거나 문자열이 아니거나 공백만 있음</dd>
+        </dl></div>
+      </article>
+
+      <article class="card">
+        <h3>아이돌과 실시간으로 대화하기 · 제안</h3>
+        <div class="endpoint"><span class="method post">POST</span><code>/chats/{idol_number}/messages/stream</code><span class="access">로그인한 회원</span></div>
+        <p>기존 대화 API와 같은 메시지를 보내고, 답은 SSE(서버가 연결을 유지하며 이벤트를 차례로 보내는 방식)로 받는다. 응답은 <code>text/event-stream</code>이다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><pre>POST /chats/4/messages/stream
+Authorization: Bearer example-access-token
+Content-Type: application/json
+
+{"message": "안녕!"}</pre></div>
+          <div><h4>이벤트 읽는 법</h4><p><code>event</code>는 화면이 할 일을 구분하는 이름이고, <code>data</code>는 JSON 내용이다. 빈 줄이 이벤트 하나의 끝을 나타낸다.</p></div>
+        </div>
+        <div class="status">
+          <h4>이벤트와 보내는 때</h4>
+          <dl>
+            <dt><code>status</code></dt><dd><code>{"message": "일정을 찾고 있습니다"}</code> · 도구를 쓰기 시작할 때마다 진행 상황을 알린다. 사진 생성 도구를 호출하기 직전에 <code>{"message": "사진을 그리고 있습니다"}</code>를 보낸다.</dd>
+            <dt><code>text_chunk</code></dt><dd><code>{"text": "안녕"}</code> · 새로 나온 답변 조각을 보낸다. 화면은 받을 때마다 <code>text</code> 값을 앞서 받은 글 뒤에 이어 붙인다.</dd>
+            <dt><code>done</code></dt><dd><code>{"image_url": null}</code> · 답을 모두 보낸 뒤 마지막에 한 번. 사진이 있으면 <code>image_url</code>에 저장된 사진 주소를 넣는다.</dd>
+          </dl>
+          <p><code>status</code>는 도구를 쓰지 않으면 없고 여러 번 올 수 있다. 답을 만드는 도중 도구를 쓰면 <code>text_chunk</code> 사이에 올 수도 있다. <code>done</code>은 모든 글과 도구 작업이 끝난 뒤에 온다.</p>
+        </div>
+        <div class="status">
+          <h4>인사했을 때 · 도구를 쓰지 않은 예시</h4>
+          <pre>event: text_chunk
+data: {"text":"안녕"}
+
+event: text_chunk
+data: {"text":"! 만나서 반가워."}
+
+event: done
+data: {"image_url":null}</pre>
+          <h4>일정을 물었을 때 · 일정 도구를 사용한 예시</h4>
+          <pre>event: status
+data: {"message":"일정을 찾고 있습니다"}
+
+event: text_chunk
+data: {"text":"다음 라이브 일정을 확인했어."}
+
+event: done
+data: {"image_url":null}</pre>
+          <h4>사진을 부탁했을 때 · 사진 도구를 사용한 예시</h4>
+          <p>서버는 아래 첫 이벤트인 <code>status</code>를 보낸 즉시 사진 생성 도구를 호출한다.</p>
+          <pre>event: status
+data: {"message":"사진을 그리고 있습니다"}
+
+event: text_chunk
+data: {"text":"여기, 너를 위해 준비한 사진이야."}
+
+event: done
+data: {"image_url":"/photos/example.png"}</pre>
+          <p>위 순서는 각각의 예시다. 실제 글 조각의 개수와 내용, 도구 사용 여부는 달라질 수 있다.</p>
+        </div>
+        <div class="status"><h4>이벤트를 보내기 전 상태 코드</h4><dl>
+          <dt>200</dt><dd>검증을 통과해 SSE 응답 시작</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+          <dt>404</dt><dd>형식이 맞는 번호의 아이돌이 없음</dd>
+          <dt>422</dt><dd>아이돌 번호가 틀렸거나 메시지가 빠졌거나 문자열이 아니거나 비어 있거나 공백만 있음</dd>
+        </dl></div>
+      </article>
+
+      <article class="card">
+        <h3>지난 대화와 받은 사진 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/chats/{idol_number}/messages</code><span class="access">로그인한 회원</span></div>
+        <p>내 계정과 선택한 아이돌의 대화만 오래된 것부터 보여 준다. 목록의 한 항목은 팬의 말과 아이돌의 답 한 쌍이다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><pre>GET /chats/4/messages
+Authorization: Bearer example-access-token</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "items": [
+    {
+      "message": "다른 차원의 무대 사진 보내 줘",
+      "reply": "조명 켰어. 여기는 무대 뒤에도 별이 떠 있어.",
+      "image_url": "/photos/5a83a2f577b6444fa4bddbedb2d11f67.png"
+    }
+  ]
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>대화 조회 성공. 대화가 없으면 빈 목록</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+          <dt>404</dt><dd>형식이 맞는 번호의 아이돌이 없음</dd>
+          <dt>422</dt><dd>아이돌 번호가 1 이상의 정수가 아님</dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="memories" aria-labelledby="memories-heading">
+      <div class="section-heading">
+        <h2 id="memories-heading">메모</h2><code>app/api/memories.py · /memories</code>
+      </div>
+      <p class="section-note">팬이 자기 메모를 확인하고 지우는 두 작업을 한 곳에 둔다.</p>
+
+      <article class="card">
+        <h3>나에 대한 메모 보기</h3>
+        <div class="endpoint"><span class="method get">GET</span><code>/memories</code><span class="access">로그인한 회원</span></div>
+        <p>내 계정에 속한 모든 아이돌의 메모를 돌려준다. 항목의 <code>idol_number</code>로 어떤 아이돌이 남겼는지 알 수 있다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><pre>GET /memories
+Authorization: Bearer example-access-token</pre></div>
+          <div><h4>응답 예시</h4><pre>{
+  "items": [
+    {
+      "memory_number": 17,
+      "idol_number": 4,
+      "content": "팬은 다음 주에 면접을 앞두고 있다."
+    }
+  ]
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>200</dt><dd>메모 조회 성공. 메모가 없으면 빈 목록</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+        </dl></div>
+      </article>
+
+      <article class="card">
+        <h3>내 메모 하나 지우기</h3>
+        <div class="endpoint"><span class="method delete">DELETE</span><code>/memories/{memory_number}</code><span class="access">로그인한 회원</span></div>
+        <p>주소의 번호와 토큰의 주인이 모두 일치하는 메모를 지운다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><pre>DELETE /memories/17
+Authorization: Bearer example-access-token</pre></div>
+          <div><h4>응답 예시</h4><pre>HTTP/1.1 204 No Content</pre><p>응답 본문 없음</p></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>204</dt><dd>내 메모 삭제 성공</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+          <dt>404</dt><dd>번호에 해당하는 내 메모가 없음. 다른 사람의 메모 번호도 같은 결과</dd>
+          <dt>422</dt><dd>메모 번호가 1 이상의 정수가 아님</dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="manager" aria-labelledby="manager-heading">
+      <div class="section-heading">
+        <h2 id="manager-heading">매니저</h2><code>app/api/manager.py · /manager</code>
+      </div>
+      <p class="section-note">매니저 전용 주소를 모아 라우터 전체에 같은 권한 검사를 적용한다.</p>
+
+      <article class="card">
+        <h3>아이돌 일정 등록하기</h3>
+        <div class="endpoint"><span class="method post">POST</span><code>/manager/schedules</code><span class="access">로그인한 매니저</span></div>
+        <p>등록한 일정은 공개 일정 목록에서도 보인다. 같은 아이돌의 같은 시작 시각에는 일정 하나만 등록할 수 있다.</p>
+        <div class="examples">
+          <div><h4>요청 예시</h4><p><code>idol_number</code>는 1 이상의 정수다. <code>title</code>과 <code>kind</code>는 공백만으로 채울 수 없는 문자열이다. <code>starts_at</code>은 실제 한국 날짜와 시각을 담은 <code>YYYY-MM-DDTHH:MM</code> 문자열이다. 네 값 모두 필수다.</p><pre>POST /manager/schedules
+Authorization: Bearer example-manager-token
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "차원 너머 첫 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-01-24T20:00"
+}</pre></div>
+          <div><h4>응답 예시</h4><p>등록한 일정에 서버가 발급한 일정 번호를 더한다.</p><pre>{
+  "schedule_number": 9,
+  "idol_number": 4,
+  "title": "차원 너머 첫 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-01-24T20:00"
+}</pre></div>
+        </div>
+        <div class="status"><h4>상태 코드</h4><dl>
+          <dt>201</dt><dd>일정 등록 성공</dd>
+          <dt>401</dt><dd>토큰이 없거나 잘못됐거나 만료됨</dd>
+          <dt>403</dt><dd>로그인했지만 역할이 매니저가 아님</dd>
+          <dt>404</dt><dd>형식이 맞는 번호의 아이돌이 없음</dd>
+          <dt>409</dt><dd>같은 아이돌과 같은 시작 시각의 일정이 이미 있음</dd>
+          <dt>422</dt><dd>필수 값이 빠졌거나, 타입이 틀렸거나, 공백만 있거나, 날짜·시각이 형식에 맞지 않음</dd>
+        </dl></div>
+      </article>
+    </section>
+
+    <section id="review" aria-labelledby="review-heading">
+      <div class="section-heading"><h2 id="review-heading">설계 근거와 검토</h2></div>
+      <div class="notes">
+        <div class="panel">
+          <h3>주소와 상태 코드를 정한 이유</h3>
+          <ul>
+            <li>한 명을 고르는 번호는 <code>/idols/4</code>의 경로 값이다. <code>?month=2027-01</code>은 같은 일정 목록에서 조건을 바꾸는 쿼리다. 그래서 프로필 주인이 없으면 <code>404</code>, 일정 필터의 결과가 없으면 <code>200</code>과 빈 목록을 제안한다.</li>
+            <li>계정과 일정은 생성한 항목이 있어 <code>201</code>을 쓴다. 대화 보내기는 화면이 바로 쓸 답을 <code>200</code>으로 받고, 메모 삭제는 <code>204</code>로 성공 여부만 받는다.</li>
+            <li>잘못된 토큰은 <code>401</code>, 유효한 팬 토큰으로 매니저 주소에 접근하면 <code>403</code>이다. 메모는 요청한 회원의 메모 범위 안에서만 찾으므로 다른 회원의 번호에도 <code>404</code>를 쓴다.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>구현할 때 챙길 의존성과 예외 처리</h3>
+          <ul>
+            <li><strong>로그인과 역할</strong>을 공통 의존성으로 만든다. 의존성은 라우터가 본문 작업 전에 사용하는 공용 검사다. <code>Depends</code>로 토큰의 회원을 가져오고, 매니저 라우터 전체에는 매니저 확인을 건다. 대화와 메모의 주인은 본문에서 받는 번호 대신 토큰에서 확인한다. <a href="https://fastapi.tiangolo.com/tutorial/bigger-applications/">FastAPI 라우터 문서</a></li>
+            <li><strong>입력 검증</strong>에서 JSON 형식, 빈 값과 공백만 있는 값, 실제 달과 시각을 확인한다. 아이디와 닉네임, 제목과 종류, 메시지의 양끝 공백은 정리한다. 비밀번호는 해시로 저장하고, 로그인할 때 입력한 비밀번호를 변경 없이 검증한다. <code>RequestValidationError</code>의 응답을 공통 <code>detail</code> 형식으로 맞춰 비밀번호나 잘못된 요청의 원문이 노출되지 않게 한다. <a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">FastAPI 오류 처리 문서</a></li>
+            <li><strong>공용 자원</strong>인 SQLite 연결은 요청별 의존성으로 열고 닫는다. 모델과 에이전트는 서버 생명주기에서 준비한다. 서비스에서 찾을 수 없는 대상과 중복을 구분하고 API 계층에서 각각 <code>404</code>, <code>409</code>로 바꾼다. 아이디와 일정 중복은 동시에 요청해도 한 건만 성공하도록 DB 제약으로도 확인한다.</li>
+            <li><strong>대화 처리</strong>는 로그인, 메시지 형식, 아이돌 존재 확인 이후에 에이전트를 부른다. DB에 있는 일정만 근거로 답한다. 사진을 받지 못한 대화는 <code>image_url: null</code>을 쓰고, 실제로 저장한 사진만 주소를 돌려준다.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>확정하기 전에 확인할 것</h3>
+          <ul>
+            <li>일정 필터에 등록되지 않은 아이돌 번호가 들어오면 빈 목록을 돌려주는 방식이 적절한가?</li>
+            <li>다른 사람의 메모를 지우려 할 때 메모의 존재를 드러내지 않는 <code>404</code>가 적절한가?</li>
+            <li>로그인 토큰을 60분 동안 쓰고, 일정 시각은 한국 시각으로 통일하는 방식이 적절한가?</li>
+            <li>아이돌 선택, 대화, 메모, 일정 등록 화면에서 필요한 값이 모두 있는가?</li>
+          </ul>
+        </div>
+      </div>
+      <p class="back"><a href="#top">라우터 목록으로 돌아가기</a></p>
+    </section>
+  </main>
+</body>
+</html>
